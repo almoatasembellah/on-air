@@ -13,11 +13,6 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
-        "@fullcalendar/daygrid": "^6.1.15",
-        "@fullcalendar/interaction": "^6.1.15",
-        "@fullcalendar/list": "^6.1.15",
-        "@fullcalendar/react": "^6.1.15",
-        "@fullcalendar/timegrid": "^6.1.15",
         "@gsap/react": "^2.1.1",
         "@inertiajs/react": "^2.3.29",
         "@vitejs/plugin-react": "^5.2.0",

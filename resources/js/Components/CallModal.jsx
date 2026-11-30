@@ -1,31 +1,72 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
 import { useT } from '@/i18n';
+import { useCan } from '@/lib/can';
 import { PRIORITIES, toLocalInput } from '@/lib/ui';
 import Modal from './Modal';
 import { Field } from './ui';
 
-/** Log or edit a phone call: name, number, notes, priority. */
-export default function CallModal({ show, onClose, call }) {
+/**
+ * Suggestions from the shared phone directory while typing a name or a number.
+ * Returns [items, clear]. Only asks the server after a short pause.
+ */
+function useContactLookup(query, enabled) {
+    const [items, setItems] = useState([]);
+    useEffect(() => {
+        const q = query.trim();
+        const digits = q.replace(/\D/g, '');
+        if (!enabled || (q.length < 2 && digits.length < 3)) { setItems([]); return undefined; }
+        const id = setTimeout(() => {
+            window.axios.get('/contacts/lookup', { params: { q } })
+                .then((r) => setItems(r.data))
+                .catch(() => setItems([]));
+        }, 250);
+        return () => clearTimeout(id);
+    }, [query, enabled]);
+    return [items, () => setItems([])];
+}
+
+/** Log or edit a phone call: name, number, notes, priority. Numbers are saved to Contacts automatically. */
+export default function CallModal({ show, onClose, call, contact }) {
     const { auth, team } = usePage().props;
     const { t } = useT();
+    const can = useCan();
+    const forOthers = can('calls.create', 'all');
+    const lookupOn = can('contacts.view') && !call;
     const form = useForm({
         caller_name: '', phone: '', company: '', notes: '', priority: 'normal',
         for_user_id: auth.user.id, called_at: toLocalInput(new Date()),
     });
+    const [focus, setFocus] = useState(null);       // which field shows suggestions: 'name' | 'phone'
+    const [filled, setFilled] = useState(false);
+    const blurTimer = useRef(null);
 
     useEffect(() => {
         if (!show) return;
         form.clearErrors();
+        setFilled(false);
         form.setData(call ? {
             caller_name: call.caller_name, phone: call.phone, company: call.company ?? '', notes: call.notes ?? '',
             priority: call.priority, for_user_id: call.for_user_id, called_at: call.called_at,
         } : {
-            caller_name: '', phone: '', company: '', notes: '', priority: 'normal',
-            for_user_id: auth.user.can_manage ? (team.find((u) => u.role === 'admin')?.id ?? auth.user.id) : auth.user.id,
+            caller_name: contact?.name ?? '', phone: contact?.phone ?? '', company: contact?.company ?? '', notes: '', priority: 'normal',
+            for_user_id: forOthers ? (team.find((u) => u.role === 'admin')?.id ?? auth.user.id) : auth.user.id,
             called_at: toLocalInput(new Date()),
         });
-    }, [show, call]);
+    }, [show, call, contact]);
+
+    const { data, setData, errors, processing } = form;
+    const [suggestions, clearSuggestions] = useContactLookup(focus === 'name' ? data.caller_name : focus === 'phone' ? data.phone : '', lookupOn && show && !!focus);
+
+    const pick = (c) => {
+        setData((d) => ({ ...d, caller_name: c.name, phone: c.phone, company: c.company ?? d.company }));
+        setFilled(true);
+        setFocus(null);
+        clearSuggestions();
+    };
+    const onFocus = (field) => { clearTimeout(blurTimer.current); setFocus(field); };
+    // Delay so a tap on a suggestion still lands before the list closes.
+    const onBlur = () => { blurTimer.current = setTimeout(() => setFocus(null), 180); };
 
     const submit = () => {
         const opts = { preserveScroll: true, onSuccess: onClose };
@@ -33,7 +74,17 @@ export default function CallModal({ show, onClose, call }) {
         else form.post('/calls', opts);
     };
 
-    const { data, setData, errors, processing } = form;
+    const list = (field) => focus === field && suggestions.length > 0 && (
+        <div className="od-suggest" role="listbox">
+            <small><i className="bi bi-person-lines-fill" /> {t('contacts.suggest')}</small>
+            {suggestions.map((c) => (
+                <button type="button" key={c.id} role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(c)}>
+                    <strong dir="auto">{c.name}</strong>
+                    <span dir="ltr">{c.phone}{c.company ? ` · ${c.company}` : ''}</span>
+                </button>
+            ))}
+        </div>
+    );
 
     return (
         <Modal
@@ -54,15 +105,23 @@ export default function CallModal({ show, onClose, call }) {
         >
             <div className="row g-3">
                 <div className="col-md-6">
-                    <Field label={t('calls.caller')} error={errors.caller_name} className="">
-                        <input className={`form-control ${errors.caller_name ? 'is-invalid' : ''}`} value={data.caller_name}
-                            onChange={(e) => setData('caller_name', e.target.value)} />
+                    <Field label={t('calls.phone')} error={errors.phone} className="">
+                        <div className="od-suggest-wrap">
+                            <input type="tel" dir="ltr" autoComplete="off" className={`form-control ${errors.phone ? 'is-invalid' : ''}`} value={data.phone}
+                                onFocus={() => onFocus('phone')} onBlur={onBlur}
+                                onChange={(e) => { setData('phone', e.target.value); setFilled(false); }} />
+                            {list('phone')}
+                        </div>
                     </Field>
                 </div>
                 <div className="col-md-6">
-                    <Field label={t('calls.phone')} error={errors.phone} className="">
-                        <input type="tel" dir="ltr" className={`form-control ${errors.phone ? 'is-invalid' : ''}`} value={data.phone}
-                            onChange={(e) => setData('phone', e.target.value)} />
+                    <Field label={t('calls.caller')} error={errors.caller_name} hint={filled ? t('contacts.fromDirectory') : null} className="">
+                        <div className="od-suggest-wrap">
+                            <input autoComplete="off" className={`form-control ${errors.caller_name ? 'is-invalid' : ''}`} value={data.caller_name}
+                                onFocus={() => onFocus('name')} onBlur={onBlur}
+                                onChange={(e) => { setData('caller_name', e.target.value); setFilled(false); }} />
+                            {list('name')}
+                        </div>
                     </Field>
                 </div>
                 <div className="col-md-6">
@@ -76,7 +135,7 @@ export default function CallModal({ show, onClose, call }) {
                             onChange={(e) => setData('called_at', e.target.value)} />
                     </Field>
                 </div>
-                {auth.user.can_manage && (
+                {forOthers && (
                     <div className="col-md-6">
                         <Field label={t('calls.forUser')} error={errors.for_user_id} className="">
                             <select className="form-select" value={data.for_user_id} onChange={(e) => setData('for_user_id', Number(e.target.value))}>
@@ -85,12 +144,12 @@ export default function CallModal({ show, onClose, call }) {
                         </Field>
                     </div>
                 )}
-                <div className={auth.user.can_manage ? 'col-md-6' : 'col-12'}>
+                <div className={forOthers ? 'col-md-6' : 'col-12'}>
                     <Field label={t('priority.label')} error={errors.priority} className="">
                         <div className="od-seg w-100" role="radiogroup">
                             {PRIORITIES.map((p) => (
                                 <button type="button" key={p} role="radio" aria-checked={data.priority === p}
-                                    className={`flex-fill ${data.priority === p ? 'active' : ''}`} onClick={() => setData('priority', p)}>
+                                    className={`flex-fill imp-${p} ${data.priority === p ? 'active' : ''}`} onClick={() => setData('priority', p)}>
                                     {t(`priority.${p}`)}
                                 </button>
                             ))}

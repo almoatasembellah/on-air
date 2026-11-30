@@ -1,27 +1,29 @@
 import { useEffect, useState } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
 import { useT } from '@/i18n';
+import { useCan } from '@/lib/can';
 import { MEETING_COLORS, toLocalInput } from '@/lib/ui';
 import Modal from './Modal';
 import { ConfirmDialog, Field, PeoplePicker } from './ui';
 
 const blank = (ownerId, start) => {
     const s = start ? new Date(start) : (() => { const d = new Date(); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return d; })();
-    const e = new Date(s.getTime() + 60 * 60 * 1000);
     return {
-        title: '', description: '', location: '', starts_at: toLocalInput(s), ends_at: toLocalInput(e),
-        all_day: false, color: 'blue', owner_id: ownerId, attendees: [],
+        title: '', description: '', location: '', starts_at: toLocalInput(s),
+        color: 'blue', remind_minutes: 10, owner_id: ownerId, attendees: [],
     };
 };
 
+const REMIND_OPTIONS = [5, 10, 15, 30, 60];
+
 /**
- * Create / edit a meeting.
- * `meeting` = FullCalendar-style event object (edit) or null (create).
- * `preset` = { start, end, allDay } from a calendar selection.
+ * Create / edit a meeting. Only a start time: nobody knows when a meeting will end.
+ * `meeting` = meeting card from the server (edit) or null (create).
  */
 export default function MeetingModal({ show, onClose, meeting, preset, ownerId, onSaved }) {
     const { auth, team } = usePage().props;
     const { t } = useT();
+    const can = useCan();
     const [confirm, setConfirm] = useState(false);
     const form = useForm(blank(ownerId ?? auth.user.id));
 
@@ -35,17 +37,13 @@ export default function MeetingModal({ show, onClose, meeting, preset, ownerId, 
                 description: p.description ?? '',
                 location: p.location ?? '',
                 starts_at: toLocalInput(meeting.start),
-                ends_at: toLocalInput(meeting.end ?? meeting.start),
-                all_day: !!meeting.allDay,
                 color: p.color,
+                remind_minutes: p.remind_minutes ?? '',
                 owner_id: p.owner?.id ?? auth.user.id,
                 attendees: p.attendees.map((a) => a.id),
             });
         } else {
-            const d = blank(ownerId || auth.user.id, preset?.start);
-            if (preset?.end) d.ends_at = toLocalInput(preset.end);
-            if (preset?.allDay) d.all_day = true;
-            form.setData(d);
+            form.setData(blank(ownerId || auth.user.id, preset?.start));
         }
     }, [show, meeting]);
 
@@ -53,6 +51,8 @@ export default function MeetingModal({ show, onClose, meeting, preset, ownerId, 
 
     const submit = () => {
         const opts = { preserveScroll: true, onSuccess: done };
+        // Empty choice = no reminder.
+        form.transform((d) => ({ ...d, remind_minutes: d.remind_minutes === '' ? null : Number(d.remind_minutes) }));
         if (meeting) form.put(`/meetings/${meeting.id}`, opts);
         else form.post('/meetings', opts);
     };
@@ -62,7 +62,7 @@ export default function MeetingModal({ show, onClose, meeting, preset, ownerId, 
         onSuccess: () => { setConfirm(false); done(); },
     });
 
-    const canPickOwner = auth.user.can_manage;
+    const canPickOwner = can('meetings.create', 'all');
     const { data, setData, errors, processing } = form;
 
     return (
@@ -94,28 +94,25 @@ export default function MeetingModal({ show, onClose, meeting, preset, ownerId, 
                 </Field>
 
                 <div className="row g-3 mb-3">
-                    <div className="col-md-5">
-                        <Field label={t('calendar.fStart')} error={errors.starts_at} className="">
-                            <input type="datetime-local" className={`form-control ${errors.starts_at ? 'is-invalid' : ''}`} value={data.starts_at}
-                                onChange={(e) => {
-                                    const s = new Date(e.target.value);
-                                    const dur = new Date(data.ends_at) - new Date(data.starts_at);
-                                    setData((d) => ({ ...d, starts_at: e.target.value, ends_at: toLocalInput(s.getTime() + (dur > 0 ? dur : 3600000)) }));
-                                }} />
+                    <div className="col-md-6">
+                        <Field label={t('meetings.startsAt')} error={errors.starts_at} hint={t('meetings.startOnly')} className="">
+                            <input type="datetime-local" className={`form-control form-control-lg ${errors.starts_at ? 'is-invalid' : ''}`} value={data.starts_at}
+                                onChange={(e) => setData('starts_at', e.target.value)} />
                         </Field>
                     </div>
-                    <div className="col-md-5">
-                        <Field label={t('calendar.fEnd')} error={errors.ends_at} className="">
-                            <input type="datetime-local" className={`form-control ${errors.ends_at ? 'is-invalid' : ''}`} value={data.ends_at}
-                                onChange={(e) => setData('ends_at', e.target.value)} />
+                    <div className="col-md-6">
+                        <Field label={t('calendar.fReminder')} error={errors.remind_minutes} className="">
+                            <div className="input-group input-group-lg">
+                                <span className="input-group-text"><i className="bi bi-alarm" /></span>
+                                <select className="form-select" value={data.remind_minutes ?? ''}
+                                    onChange={(e) => setData('remind_minutes', e.target.value)}>
+                                    <option value="">{t('calendar.remindNone')}</option>
+                                    {REMIND_OPTIONS.map((m) => (
+                                        <option key={m} value={m}>{m === 60 ? t('calendar.remindHour') : t(m <= 10 ? 'calendar.remindFew' : 'calendar.remindMin', { n: m })}</option>
+                                    ))}
+                                </select>
+                            </div>
                         </Field>
-                    </div>
-                    <div className="col-md-2 d-flex align-items-end">
-                        <div className="form-check form-switch mb-2">
-                            <input className="form-check-input" type="checkbox" id="allDay" checked={data.all_day}
-                                onChange={(e) => setData('all_day', e.target.checked)} />
-                            <label className="form-check-label small" htmlFor="allDay">{t('calendar.fAllDay')}</label>
-                        </div>
                     </div>
                 </div>
 

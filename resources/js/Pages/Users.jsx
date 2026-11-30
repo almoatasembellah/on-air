@@ -1,15 +1,85 @@
 import { useState } from 'react';
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useT } from '@/i18n';
-import { withLayout } from '@/Layouts/AppLayout';
+import { roleLabel } from '@/lib/can';
+import { rd } from '@/lib/reveal';
+import { PageHead, withLayout } from '@/Layouts/AppLayout';
 import Modal from '@/Components/Modal';
 import { Avatar, ConfirmDialog, Field, StatusDot } from '@/Components/ui';
 
-const empty = { name: '', email: '', password: '', role: 'employee', job_title: '', phone: '', default_helper_id: '', is_active: true };
+const MODULE_ICONS = {
+    meetings: 'bi-people', calls: 'bi-telephone', contacts: 'bi-person-lines-fill', board: 'bi-journal-text', tasks: 'bi-check2-square',
+    announcements: 'bi-megaphone', reports: 'bi-file-earmark-text', users: 'bi-person-gear', roles: 'bi-shield-lock',
+};
 
-function Users({ users }) {
-    const { auth } = usePage().props;
+/** Flat overrides {"calls.view": "all"} → nested form data { calls: { view: "all" } } ('' = same as role). */
+const nestExtra = (matrix, flat = {}) => Object.fromEntries(Object.entries(matrix).map(([mod, actions]) => [
+    mod, Object.fromEntries(Object.keys(actions).map((a) => [a, flat[`${mod}.${a}`] ?? ''])),
+]));
+
+/**
+ * Personal permissions: for every action, "Role" (keep what the role gives) or a level just for this person.
+ * Shown collapsed; the summary says how many personal changes there are.
+ */
+function ExtraPermissions({ matrix, role, value, onChange }) {
     const { t } = useT();
+    const changes = Object.values(value).flatMap((a) => Object.values(a)).filter((v) => v !== '').length;
+    if (!role) return null;
+    if (role.is_system) return <p className="od-muted mt-3 mb-0"><i className="bi bi-shield-fill-check" /> {t('users.superAll')}</p>;
+
+    return (
+        <details className="od-extra" open={changes > 0}>
+            <summary>
+                <i className="bi bi-sliders" /> {t('users.extra')}
+                {changes > 0 && <span className="od-chip tone c-mint">{t('users.extraCount', { n: changes })}</span>}
+                <i className="bi bi-chevron-down chev" />
+            </summary>
+            <p className="od-muted small">{t('users.extraHint')}</p>
+            <div className="od-matrix mb-3">
+                {Object.entries(matrix).map(([mod, actions]) => (
+                    <div className="od-matrix-row" key={mod}>
+                        <div className="mod"><i className={`bi ${MODULE_ICONS[mod]}`} /> {t(`roles.module.${mod}`)}</div>
+                        <div className="od-matrix-actions">
+                            {Object.entries(actions).map(([action, levels]) => {
+                                const current = value[mod]?.[action] ?? '';
+                                const roleLevel = role.permissions[`${mod}.${action}`] ?? 'none';
+                                const set = (lvl) => onChange({ ...value, [mod]: { ...value[mod], [action]: lvl } });
+                                return (
+                                    <div key={action}>
+                                        <label>{t(`roles.action.${action}`)}</label>
+                                        <div className="od-seg" role="radiogroup" aria-label={`${t(`roles.module.${mod}`)} ${t(`roles.action.${action}`)}`}>
+                                            <button type="button" role="radio" aria-checked={current === ''} className={`lvl-role ${current === '' ? 'active' : ''}`}
+                                                title={t('users.roleGives', { level: t(`roles.level.${roleLevel}`) })} onClick={() => set('')}>
+                                                {t('users.sameAsRole')} · {t(`roles.level.${roleLevel}`)}
+                                            </button>
+                                            {levels.filter((l) => l !== roleLevel).map((level) => (
+                                                <button type="button" key={level} role="radio" aria-checked={current === level}
+                                                    className={`lvl-${level} ${current === level ? 'active is-extra' : ''}`} onClick={() => set(level)}>
+                                                    {t(`roles.level.${level}`)}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ))}
+            </div>
+            {changes > 0 && (
+                <button type="button" className="btn btn-ghost btn-sm mb-3" onClick={() => onChange(nestExtra(matrix))}>
+                    <i className="bi bi-arrow-counterclockwise" /> {t('users.resetExtra')}
+                </button>
+            )}
+        </details>
+    );
+}
+
+function Users({ users, roles, matrix, can }) {
+    const { auth } = usePage().props;
+    const { t, locale } = useT();
+    const defaultRole = roles.find((r) => r.slug === 'employee')?.id ?? roles[0]?.id;
+    const empty = { name: '', email: '', password: '', role_id: defaultRole, job_title: '', phone: '', default_helper_id: '', is_active: true, permissions: nestExtra(matrix) };
     const [editing, setEditing] = useState(null);
     const [open, setOpen] = useState(false);
     const [toDeactivate, setToDeactivate] = useState(null);
@@ -18,12 +88,24 @@ function Users({ users }) {
     const openForm = (u = null) => {
         setEditing(u);
         form.clearErrors();
-        form.setData(u ? { ...empty, ...u, password: '', job_title: u.job_title ?? '', phone: u.phone ?? '', default_helper_id: u.default_helper_id ?? '' } : empty);
+        form.setData(u ? {
+            ...empty, ...u, password: '', job_title: u.job_title ?? '', phone: u.phone ?? '', default_helper_id: u.default_helper_id ?? '',
+            permissions: nestExtra(matrix, u.permissions),
+        } : empty);
         setOpen(true);
     };
 
     const submit = () => {
-        form.transform((d) => ({ ...d, default_helper_id: d.default_helper_id || null }));
+        form.transform((d) => {
+            const out = { ...d, default_helper_id: d.default_helper_id || null };
+            // Only people who manage roles may set personal permissions; '' means "same as role".
+            if (can.permissions) {
+                out.permissions = Object.fromEntries(Object.entries(d.permissions).map(([mod, a]) => [
+                    mod, Object.fromEntries(Object.entries(a).map(([k, v]) => [k, v || null])),
+                ]));
+            } else delete out.permissions;
+            return out;
+        });
         const opts = { preserveScroll: true, onSuccess: () => setOpen(false) };
         if (editing) form.put(`/users/${editing.id}`, opts);
         else form.post('/users', opts);
@@ -34,76 +116,67 @@ function Users({ users }) {
 
     return (
         <>
-            <div className="od-page-head">
-                <h1>{t('users.title')}</h1>
-                <button type="button" className="btn btn-primary" onClick={() => openForm()}>
-                    <i className="bi bi-person-plus me-1" /> {t('users.new')}
-                </button>
-            </div>
+            <PageHead eyebrow={t('eyebrow.users')} title={t('users.title')}>
+                {can.create && (
+                    <button type="button" className="btn btn-primary" onClick={() => openForm()}>
+                        <i className="bi bi-person-plus" /> {t('users.new')}
+                    </button>
+                )}
+            </PageHead>
 
-            <div className="od-card">
-                <div className="table-responsive">
-                    <table className="od-table">
-                        <thead>
-                            <tr>
-                                <th>{t('users.name')}</th>
-                                <th>{t('users.role')}</th>
-                                <th>{t('users.phone')}</th>
-                                <th>{t('users.helper')}</th>
-                                <th>{t('status.set')}</th>
-                                <th />
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {users.map((u) => (
-                                <tr key={u.id} className={u.is_active ? '' : 'is-done'}>
-                                    <td>
-                                        <div className="d-flex align-items-center gap-3">
-                                            <Avatar user={u} />
-                                            <div>
-                                                <div className="fw-semibold">{u.name}</div>
-                                                <small className="od-muted" dir="ltr">{u.email}</small>
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div>{t(`role.${u.role}`)}</div>
-                                        <small className="od-muted">{u.job_title}</small>
-                                    </td>
-                                    <td><span className="od-phone">{u.phone}</span></td>
-                                    <td>{u.helper ?? <span className="od-muted">—</span>}</td>
-                                    <td>
-                                        {u.is_active
-                                            ? <span className="d-inline-flex align-items-center gap-2"><StatusDot status={u.status} /> {t(`status.${u.status}`)}</span>
-                                            : <span className="od-chip">{t('users.inactive')}</span>}
-                                    </td>
-                                    <td>
-                                        <div className="od-row-actions">
-                                            <button type="button" className="btn btn-ghost btn-icon" onClick={() => openForm(u)} aria-label={t('common.edit')}><i className="bi bi-pencil" /></button>
-                                            {u.id !== auth.user.id && u.is_active && (
-                                                <button type="button" className="btn btn-ghost btn-icon text-danger" onClick={() => setToDeactivate(u)} aria-label={t('users.deactivate')}>
-                                                    <i className="bi bi-person-slash" />
-                                                </button>
-                                            )}
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+            <div className="od-grid-3">
+                {users.map((u, i) => {
+                    const role = roles.find((r) => r.id === u.role_id);
+                    return (
+                        <article key={u.id} className={`od-card lift od-person-card ${u.is_active ? '' : 'inactive'}`} data-reveal style={rd(i + 2, 50)}>
+                            <div className="top">
+                                <Avatar user={u} size="lg" showStatus={u.is_active} />
+                                <div className="min-w-0">
+                                    <strong className="text-truncate">{u.name}</strong>
+                                    <small>{u.job_title}</small>
+                                </div>
+                            </div>
+                            <div className="d-flex flex-wrap gap-2">
+                                <span className={`od-chip tone c-${role?.color ?? 'mint'}`}><i className="bi bi-shield-check" /> {roleLabel(locale, u.role, u.role_name)}</span>
+                                {u.extra_count > 0 && <span className="od-chip"><i className="bi bi-sliders" /> {t('users.extraCount', { n: u.extra_count })}</span>}
+                                {u.is_active
+                                    ? <span className={`od-chip st-${u.status}`}><StatusDot status={u.status} /> {t(`status.${u.status}`)}</span>
+                                    : <span className="od-chip">{t('users.inactive')}</span>}
+                            </div>
+                            <dl>
+                                <dt>{t('users.email')}</dt><dd dir="ltr" className="text-start">{u.email}</dd>
+                                {u.phone && <><dt>{t('users.phone')}</dt><dd><span className="od-phone">{u.phone}</span></dd></>}
+                                <dt>{t('users.helper')}</dt><dd>{u.helper ?? '—'}</dd>
+                            </dl>
+                            {(can.edit || (can.delete && u.id !== auth.user.id && u.is_active)) && (
+                                <div className="foot">
+                                    {can.edit && (
+                                        <button type="button" className="btn btn-outline btn-sm" onClick={() => openForm(u)}>
+                                            <i className="bi bi-pencil" /> {t('common.edit')}
+                                        </button>
+                                    )}
+                                    {can.delete && u.id !== auth.user.id && u.is_active && (
+                                        <button type="button" className="btn btn-ghost btn-sm text-danger ms-auto" onClick={() => setToDeactivate(u)}>
+                                            <i className="bi bi-person-slash" /> {t('users.deactivate')}
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </article>
+                    );
+                })}
             </div>
 
             <Modal
                 show={open}
                 onClose={() => setOpen(false)}
-                size="lg"
+                size="xl"
                 icon={editing ? 'bi-person-gear' : 'bi-person-plus'}
                 title={editing ? t('users.edit') : t('users.new')}
                 onSubmit={submit}
                 footer={(
                     <>
-                        <button type="button" className="btn btn-light" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
+                        <button type="button" className="btn btn-outline" onClick={() => setOpen(false)}>{t('common.cancel')}</button>
                         <button type="submit" className="btn btn-primary px-4" disabled={processing}>{t('common.save')}</button>
                     </>
                 )}
@@ -125,9 +198,9 @@ function Users({ users }) {
                         </Field>
                     </div>
                     <div className="col-md-6">
-                        <Field label={t('users.role')} error={errors.role} className="">
-                            <select className="form-select" value={data.role} onChange={(e) => setData('role', e.target.value)} disabled={editing?.id === auth.user.id}>
-                                {['admin', 'secretary', 'employee'].map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
+                        <Field label={t('users.role')} error={errors.role_id} className="">
+                            <select className="form-select" value={data.role_id ?? ''} onChange={(e) => setData('role_id', Number(e.target.value))} disabled={editing?.id === auth.user.id}>
+                                {roles.map((r) => <option key={r.id} value={r.id}>{roleLabel(locale, r.slug, r.name)}</option>)}
                             </select>
                         </Field>
                     </div>
@@ -158,6 +231,10 @@ function Users({ users }) {
                         </div>
                     )}
                 </div>
+                {can.permissions && editing?.id !== auth.user.id && (
+                    <ExtraPermissions matrix={matrix} role={roles.find((r) => r.id === data.role_id)} value={data.permissions}
+                        onChange={(v) => setData('permissions', v)} />
+                )}
             </Modal>
             <ConfirmDialog show={!!toDeactivate} onClose={() => setToDeactivate(null)} onConfirm={deactivate}
                 message={t('users.confirmDeactivate')} confirmLabel={t('users.deactivate')} />

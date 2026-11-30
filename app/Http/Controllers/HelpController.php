@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\HelpRequest;
+use App\Models\Meeting;
 use App\Models\User;
 use App\Notifications\OfficeAlert;
 use App\Support\Realtime;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** SEND HELP: ask a colleague to come and pull you out of a meeting. */
+/** Help button: ask a colleague to come and pull you out of a meeting. */
 class HelpController extends Controller
 {
     public function store(Request $request)
@@ -22,9 +23,9 @@ class HelpController extends Controller
 
         $help = HelpRequest::create([...$data, 'from_user_id' => $me->id]);
 
-        // Where am I? The meeting happening right now, if any, helps the helper find me.
-        $current = $me->ownedMeetings()->where('starts_at', '<=', now())->where('ends_at', '>=', now())->first()
-            ?? $me->meetings()->where('starts_at', '<=', now())->where('ends_at', '>=', now())->first();
+        // Where am I? My meeting that started most recently (last 4 hours) and isn't marked done yet.
+        $current = Meeting::involving($me->id)->whereNull('ends_at')->where('starts_at', '<=', now())
+            ->where('starts_at', '>=', now()->subHours(4))->orderByDesc('starts_at')->first();
 
         Realtime::notify(User::find($data['to_user_id']), new OfficeAlert(
             type: 'help',

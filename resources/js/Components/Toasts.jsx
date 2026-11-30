@@ -16,7 +16,7 @@ function ToastItem({ item, onDone }) {
     useLayoutEffect(() => {
         gsap.fromTo(ref.current, { opacity: 0, x: rtl ? -40 : 40 },
             { opacity: 1, x: 0, duration: prefersReducedMotion() ? 0 : 0.4, ease: 'power3.out' });
-        const id = setTimeout(leave, item.level === 'urgent' ? 9000 : 4500);
+        const id = setTimeout(leave, item.duration ?? (item.level === 'urgent' ? 9000 : 4500));
         return () => clearTimeout(id);
     }, []);
 

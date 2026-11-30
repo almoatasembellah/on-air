@@ -9,20 +9,32 @@ use App\Support\Realtime;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
+/**
+ * Permissions:
+ *   announcements.view   own = broadcasts + messages to/from them, all = every message
+ *   announcements.create own = to one person, all = also to the whole office
+ *   announcements.delete own = their own messages, all = any
+ */
 class AnnouncementController extends Controller
 {
     public function index(Request $request)
     {
         $me = $request->user();
+        abort_unless($me->may('announcements.view'), 403);
 
-        $items = Announcement::with(['sender', 'recipient'])->visibleTo($me->id)->latest()->paginate(12)
-            ->through(fn (Announcement $a) => [
-                ...$a->only(['id', 'title', 'body', 'level', 'sender_id']),
-                'sender' => $a->sender?->name,
-                'recipient' => $a->recipient?->name,
-                'is_broadcast' => $a->recipient_id === null,
-                'created_at' => $a->created_at->toIso8601String(),
-            ]);
+        $query = Announcement::with(['sender', 'recipient']);
+        if (! $me->mayAll('announcements.view')) {
+            $query->visibleTo($me->id);
+        }
+
+        $items = $query->latest()->paginate(12)->through(fn (Announcement $a) => [
+            ...$a->only(['id', 'title', 'body', 'level', 'sender_id', 'recipient_id']),
+            'sender' => $a->sender?->name,
+            'recipient' => $a->recipient?->name,
+            'is_broadcast' => $a->recipient_id === null,
+            'can_delete' => $me->mayOn('announcements.delete', [$a->sender_id]),
+            'created_at' => $a->created_at->toIso8601String(),
+        ]);
 
         return Inertia::render('Announcements', ['items' => $items]);
     }
@@ -30,6 +42,8 @@ class AnnouncementController extends Controller
     public function store(Request $request)
     {
         $me = $request->user();
+        abort_unless($me->may('announcements.create'), 403);
+
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:3000'],
@@ -38,8 +52,7 @@ class AnnouncementController extends Controller
             'recipient_id' => ['required_if:audience,user', 'nullable', 'exists:users,id'],
         ]);
 
-        // Only admin/secretary can broadcast to the whole office.
-        abort_if($data['audience'] === 'all' && ! $me->canManageOthers(), 403);
+        abort_if($data['audience'] === 'all' && ! $me->mayAll('announcements.create'), 403);
 
         $announcement = Announcement::create([
             'sender_id' => $me->id,
@@ -67,7 +80,7 @@ class AnnouncementController extends Controller
 
     public function destroy(Request $request, Announcement $announcement)
     {
-        abort_unless($request->user()->isAdmin() || $announcement->sender_id == $request->user()->id, 403);
+        abort_unless($request->user()->mayOn('announcements.delete', [$announcement->sender_id]), 403);
         $announcement->delete();
 
         return back()->with('success', 'announcement.deleted');

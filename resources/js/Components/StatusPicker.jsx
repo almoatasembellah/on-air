@@ -55,6 +55,22 @@ export default function StatusPicker() {
                     </>
                 )}
             >
+                {auth.user.auto_status && (
+                    <div className="od-auto-status mb-3">
+                        <p className="od-muted small mb-2"><i className="bi bi-magic" /> {t('status.autoHint')}</p>
+                        {auth.user.auto_meeting_id && (
+                            <button type="button" className="btn btn-success-soft w-100" disabled={saving}
+                                onClick={() => {
+                                    setSaving(true);
+                                    router.post(`/meetings/${auth.user.auto_meeting_id}/done`, {}, {
+                                        preserveScroll: true, onFinish: () => setSaving(false), onSuccess: () => setOpen(false),
+                                    });
+                                }}>
+                                <i className="bi bi-check2-circle" /> {t('meetings.done')}
+                            </button>
+                        )}
+                    </div>
+                )}
                 <div className="d-flex flex-column gap-2 mb-3" role="radiogroup">
                     {STATUSES.map((s) => (
                         <button

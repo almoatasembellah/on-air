@@ -12,8 +12,9 @@ use Carbon\CarbonImmutable;
 /** Builds the "today summary + what to do tomorrow" report for one user. */
 class DailyReport
 {
-    public function build(User $user, CarbonImmutable $date): array
+    public function build(User $user, CarbonImmutable $date, ?User $viewer = null): array
     {
+        $viewer ??= $user;
         $dayStart = $date->startOfDay();
         $dayEnd = $date->endOfDay();
         $tomorrowStart = $dayStart->addDay();
@@ -27,7 +28,6 @@ class DailyReport
                 'location' => $m->location,
                 'color' => $m->color,
                 'start' => $m->starts_at->format('H:i'),
-                'end' => $m->ends_at->format('H:i'),
                 'attendees' => $m->attendees->pluck('name'),
             ]);
 
@@ -50,18 +50,17 @@ class DailyReport
             ->where('called_at', '<=', $dayEnd)
             ->orderByRaw("FIELD(priority, 'urgent', 'high', 'normal', 'low')")->get();
 
-        $tasksToday = Task::where('user_id', $user->id)->whereDate('due_date', $dayStart)->get();
-        $tasksTomorrow = Task::where('user_id', $user->id)->whereDate('due_date', $tomorrowStart)
-            ->where('done', false)->get();
-        $overdue = Task::where('user_id', $user->id)->whereDate('due_date', '<', $dayStart)
-            ->where('done', false)->get();
+        $tasks = fn () => Task::with('creator')->where('user_id', $user->id);
+        // Finished today (whatever its deadline was): this is what "sends it to the daily report".
+        $finished = $tasks()->whereBetween('completed_at', [$dayStart, $dayEnd])->orderBy('completed_at')->get();
+        // Still open and due by the end of today (including overdue ones).
+        $open = $tasks()->where('done', false)->where('due_at', '<=', $dayEnd)->orderBy('due_at')->get();
+        $tomorrowTasks = $tasks()->where('done', false)->whereBetween('due_at', [$tomorrowStart, $tomorrowEnd])->orderBy('due_at')->get();
 
         $helpCount = HelpRequest::where(fn ($q) => $q->where('from_user_id', $user->id)->orWhere('to_user_id', $user->id))
             ->whereBetween('created_at', [$dayStart, $dayEnd])->count();
 
         $todayMeetings = $meetings($dayStart, $dayEnd);
-        $minutes = Meeting::involving($user->id)->between($dayStart, $dayEnd)->get()
-            ->sum(fn ($m) => $m->starts_at->diffInMinutes($m->ends_at));
 
         return [
             'user' => $user->toCard(),
@@ -69,21 +68,21 @@ class DailyReport
             'tomorrow' => $tomorrowStart->toDateString(),
             'stats' => [
                 'meetings' => $todayMeetings->count(),
-                'meeting_minutes' => (int) $minutes,
                 'calls' => $callsToday->count(),
                 'calls_pending' => $pendingCalls->count(),
-                'tasks_done' => $tasksToday->where('done', true)->count(),
-                'tasks_total' => $tasksToday->count(),
+                'tasks_done' => $finished->count(),
+                'tasks_open' => $open->count(),
                 'help' => $helpCount,
             ],
             'today' => [
                 'meetings' => $todayMeetings,
                 'calls' => $callsToday->map($callShape)->values(),
-                'tasks' => $tasksToday->values(),
+                'tasks_done' => $finished->map->toCard($viewer)->values(),
+                'tasks_open' => $open->map->toCard($viewer)->values(),
             ],
             'next' => [
                 'meetings' => $meetings($tomorrowStart, $tomorrowEnd),
-                'tasks' => $tasksTomorrow->concat($overdue)->values(),
+                'tasks' => $tomorrowTasks->map->toCard($viewer)->values(),
                 'calls' => $pendingCalls->map($callShape)->values(),
             ],
         ];

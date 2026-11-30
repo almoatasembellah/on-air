@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Announcement;
 use App\Models\Call;
 use App\Models\Meeting;
+use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -17,14 +18,16 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $password = 'Office@2026';
+        // Roles (admin / secretary / employee) are created by the roles migration.
+        $role = Role::pluck('id', 'slug');
 
         $admin = User::create([
             'name' => 'Omar Hassan', 'email' => 'admin@office.test', 'password' => $password,
-            'role' => 'admin', 'job_title' => 'General Manager', 'phone' => '01000000001', 'locale' => 'ar',
+            'role_id' => $role['admin'], 'job_title' => 'General Manager', 'phone' => '01000000001', 'locale' => 'ar',
         ]);
         $secretary = User::create([
             'name' => 'Mona Adel', 'email' => 'secretary@office.test', 'password' => $password,
-            'role' => 'secretary', 'job_title' => 'Executive Secretary', 'phone' => '01000000002', 'locale' => 'ar',
+            'role_id' => $role['secretary'], 'job_title' => 'Executive Secretary', 'phone' => '01000000002', 'locale' => 'ar',
         ]);
         $employees = collect([
             ['Karim Fathy', 'karim@office.test', 'Sales Manager', 'busy'],
@@ -32,7 +35,7 @@ class DatabaseSeeder extends Seeder
             ['Youssef Ali', 'youssef@office.test', 'Finance Lead', 'dnd'],
             ['Nour Samir', 'nour@office.test', 'Project Coordinator', 'available'],
         ])->map(fn ($e, $i) => User::create([
-            'name' => $e[0], 'email' => $e[1], 'password' => $password, 'role' => 'employee',
+            'name' => $e[0], 'email' => $e[1], 'password' => $password, 'role_id' => $role['employee'],
             'job_title' => $e[2], 'status' => $e[3], 'phone' => '0100000001'.$i, 'locale' => 'ar',
         ]));
 
@@ -88,7 +91,7 @@ class DatabaseSeeder extends Seeder
         Task::create(['user_id' => $admin->id, 'created_by' => $admin->id, 'title' => 'Approve November payroll',
             'due_date' => $today, 'priority' => 'urgent', 'done' => true]);
 
-        Announcement::create(['sender_id' => $admin->id, 'title' => 'Welcome to OfficeDesk',
+        Announcement::create(['sender_id' => $admin->id, 'title' => 'Welcome to Pingo',
             'body' => 'All meetings and calls are now tracked here. Keep your status up to date.', 'level' => 'info']);
         Announcement::create(['sender_id' => $secretary->id, 'title' => 'Fire drill at 2:00 PM',
             'body' => 'Please gather at the main entrance when the alarm sounds.', 'level' => 'important']);

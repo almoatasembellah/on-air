@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { useT } from '@/i18n';
+import { roleLabel } from '@/lib/can';
 import Modal from './Modal';
 import { Avatar, StatusDot } from './ui';
 
-/** SEND HELP: choose a colleague (default preselected) and fire an urgent alert. */
+/** Help button: choose a colleague (default preselected) and fire an urgent alert. */
 export default function SendHelpModal({ show, onClose, team }) {
     const { auth } = usePage().props;
-    const { t } = useT();
+    const { t, locale } = useT();
     const others = team.filter((u) => u.id !== auth.user.id);
     const available = others.filter((u) => u.status === 'available');
     const unavailable = others.filter((u) => u.status !== 'available');
@@ -46,7 +47,7 @@ export default function SendHelpModal({ show, onClose, team }) {
             <span className="meta">
                 <strong>{u.name}</strong>
                 <small>
-                    {u.id === auth.user.default_helper_id ? t('help.default') : (u.job_title ?? t(`role.${u.role}`))}
+                    {u.id === auth.user.default_helper_id ? t('help.default') : (u.job_title ?? roleLabel(locale, u.role, u.role_name))}
                 </small>
             </span>
             {selected === u.id && <i className="bi bi-check-circle-fill" style={{ color: 'var(--od-help)' }} />}

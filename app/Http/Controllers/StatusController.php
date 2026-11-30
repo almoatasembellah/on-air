@@ -16,7 +16,8 @@ class StatusController extends Controller
         ]);
 
         $user = $request->user();
-        $user->update($data);
+        // Choosing a status yourself always wins over the automatic meeting status.
+        $user->update([...$data, 'auto_status_until' => null, 'auto_meeting_id' => null]);
 
         Realtime::broadcast(new StatusChanged($user->toCard()));
 

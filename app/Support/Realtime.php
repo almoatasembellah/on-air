@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use NotificationChannels\WebPush\WebPushChannel;
 use Throwable;
 
 /**
@@ -25,6 +26,15 @@ class Realtime
                 $user->notifyNow($copy, ['broadcast']);
             } catch (Throwable $e) {
                 Log::warning('Realtime push failed: '.$e->getMessage());
+            }
+
+            // Phone / desktop notification for devices that turned it on (works with the app closed).
+            if (method_exists($copy, 'toWebPush') && $user->pushSubscriptions()->exists()) {
+                try {
+                    $user->notifyNow($copy, [WebPushChannel::class]);
+                } catch (Throwable $e) {
+                    Log::warning('Web push failed: '.$e->getMessage());
+                }
             }
         }
     }

@@ -12,9 +12,7 @@ export default function HelpAlert({ alert, onDone }) {
     const card = useRef(null);
 
     useEffect(() => {
-        const stop = alarm();
-        if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([300, 150, 300]);
-        return stop;
+        return alarm();   // sound + vibration until acknowledged
     }, []);
 
     useLayoutEffect(() => {

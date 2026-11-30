@@ -1,7 +1,8 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "app", "runtimeExecutable": "php", "runtimeArgs": ["artisan", "serve", "--port=8100"], "port": 8100 },
-    { "name": "reverb", "runtimeExecutable": "php", "runtimeArgs": ["artisan", "reverb:start", "--port=8080"], "port": 8080 }
+    { "name": "app", "runtimeExecutable": "php", "runtimeArgs": ["artisan", "serve", "--port=8100"], "port": 8100,
+      "env": { "OPENSSL_CONF": "C:\\xampp\\php\\extras\\ssl\\openssl.cnf" } },
+    { "name": "reverb", "runtimeExecutable": "php", "runtimeArgs": ["artisan", "reverb:start", "--port=8081"], "port": 8081 }
   ]
 }

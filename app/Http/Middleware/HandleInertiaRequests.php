@@ -29,11 +29,11 @@ class HandleInertiaRequests extends Middleware
                     'phone' => $user->phone,
                     'locale' => $user->locale,
                     'default_helper_id' => $user->default_helper_id,
-                    'can_manage' => $user->canManageOthers(),
-                    'is_admin' => $user->isAdmin(),
+                    // Permission levels (none | own | all) for every key, e.g. perms['calls.view'].
+                    'perms' => $user->levels(),
                 ] : null,
             ],
-            // Everyone in the office: used by status board, pickers and SEND HELP.
+            // Everyone in the office: used by status board, pickers and Help.
             'team' => fn () => $user
                 ? User::where('is_active', true)->orderBy('name')->get()->map->toCard()
                 : [],
@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'import' => fn () => $request->session()->get('import'),
             ],
         ];
     }
