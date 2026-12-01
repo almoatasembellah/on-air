@@ -1,53 +1,35 @@
+English | [العربية](README.ar.md)
+
 # On Air · أون إير
 
-> ⚠️ **تنبيه:** الملف ده فيه بيانات دخول (حسابات تجريبية وبيانات قاعدة البيانات المحلية).
-> **متحطوش** في أي باكدج بترفعه على السيرفر، ولا في Repo عام (Public) على GitHub.
+An internal office app: tasks, calls and a phone directory, the board register, meetings, each employee's live status, announcements,
+an emergency **Help** button, and an automatic daily report that includes "what's due tomorrow". It works in Arabic (RTL) and English (LTR),
+and can be installed on a phone like an app (PWA) and receive notifications even when it's closed.
 
-أبلكيشن داخلي للمكتب: المهام، المكالمات ودليل الأرقام، سجل مجلس الإدارة، الاجتماعات، حالة كل موظف لحظة بلحظة، الإعلانات،
-زرار **Help** للطوارئ، وتقرير يومي أوتوماتيك فيه "المطلوب بكرة". شغال عربي (RTL) وإنجليزي (LTR)،
-وممكن يتثبت على الموبايل زي الأبلكيشن (PWA) وتوصله إشعارات حتى لو مقفول.
-
----
-
-## 1) بيانات الدخول (Credentials)
-
-| الحاجة | القيمة |
-|---|---|
-| رابط الموقع (محلي) | http://localhost:8100 |
-| رابط الموقع (أونلاين) | ____ (لسه) |
-| Super admin (تجريبي) | `admin@office.test` / `Office@2026` (لو اتغير الباسورد، اللي غيّره بس يعرفه) |
-| سكرتارية (تجريبي) | `secretary@office.test` / `Office@2026` |
-| موظفين (تجريبي) | `karim@` · `salma@` · `youssef@` · `nour@office.test` / `Office@2026` |
-| قاعدة البيانات (محلي) | الاسم `officedesk` · اليوزر `root` · الباسورد فاضي · الهوست `127.0.0.1:3306` |
-| قاعدة بيانات الاختبارات | `officedesk_test` (نفس اليوزر) |
-| قاعدة البيانات (أونلاين) | الاسم ____ · اليوزر ____ · الباسورد ____ · الهوست ____ |
-| الإيميل (Mailbox) | ____ |
-| cPanel | الرابط ____ · اليوزر ____ · الباسورد ____ |
-
-> الحسابات التجريبية بتتعمل من `database/seeders/DatabaseSeeder.php`. **غيّر الباسوردات دي قبل ما الموقع ينزل أونلاين.**
+> Test accounts are created by `database/seeders/DatabaseSeeder.php`. **Change their passwords before the site goes online.**
 
 ---
 
-## 2) التقنيات المستخدمة والـ Pattern
+## 1) Tech stack and pattern
 
-| الطبقة | الاختيار |
+| Layer | Choice |
 |---|---|
-| Pattern | **MVC**: الـ Controllers والـ Models في Laravel، والصفحات (Views) مكتوبة React وبتتعرض عن طريق Inertia.js |
+| Pattern | **MVC**: Controllers and Models in Laravel, and the pages (Views) written in React and rendered through Inertia.js |
 | Backend | Laravel 12 · PHP 8.2 |
 | Frontend | React 18 + Inertia.js 2 · Bootstrap 5 (LTR + RTL) · Bootstrap Icons |
 | Database | MySQL / MariaDB |
 | Real-time | Laravel Reverb (WebSockets) + Laravel Echo |
-| إشعارات الموبايل | Web Push (VAPID) عن طريق `laravel-notification-channels/webpush` |
-| استيراد Excel | `openspout/openspout` (بيقرا .xlsx و .csv من غير ما يحتاج إضافة GD) |
-| PDF | بيتعمل في المتصفح (html2pdf.js) علشان العربي يطلع مظبوط |
-| الشكل | ثيم داكن "deep-space"، لون نعناعي، أسطح زجاجية، خط Inter + IBM Plex Sans Arabic |
-| الحركة | متوسطة: ظهور تدريجي للعناصر، رادار اللوجو بيلف، GSAP للنوافذ والعدادات. بتتقفل لو الجهاز مفعّل "تقليل الحركة" |
-| الثيمات | **ليلي** (Graphite Mint: رمادي غامق + نعناعي) و**نهاري** (Arctic White: أبيض + أزرق كوبالت). زرار الشمس/القمر في القائمة الجانبية (وفي القائمة الشخصية على الموبايل الصغير). الاختيار بيتحفظ على الجهاز، وأول مرة بياخد إعداد الجهاز. |
-| الـ Layout | قائمة جانبية على الكمبيوتر، وشريط تابات تحت على الموبايل والتابلت. |
+| Mobile notifications | Web Push (VAPID) via `laravel-notification-channels/webpush` |
+| Excel import | `openspout/openspout` (reads .xlsx and .csv without needing the GD extension) |
+| PDF | Generated in the browser (html2pdf.js) so Arabic comes out right |
+| Look | "deep-space" dark theme, mint color, glass surfaces, Inter + IBM Plex Sans Arabic fonts |
+| Motion | Medium: elements fade in gradually, the logo radar spins, GSAP for modals and counters. Turned off if the device has "reduce motion" enabled |
+| Themes | **Night** (Graphite Mint: dark grey + mint) and **Day** (Arctic White: white + cobalt blue). The sun/moon button is in the sidebar (and in the personal menu on small phones). The choice is saved on the device, and the first time it follows the device setting. |
+| Layout | A sidebar on desktop, and a bottom tab bar on phones and tablets. |
 
 ---
 
-## 3) تقسيم الملفات
+## 2) File structure
 
 ```
 app/
@@ -70,11 +52,24 @@ routes/console.php     ← المهام المجدولة (التقرير الي�
 tests/Feature/         ← الاختبارات
 ```
 
+What the notes in the tree mean:
+
+- `Http/Middleware/`: `HandleInertiaRequests` holds the data shared by every page.
+- `Notifications/`: `OfficeAlert` is one notification for every type: in-app + real-time + mobile.
+- `Services/`: `DailyReport` builds the daily report.
+- `config/permissions.php`: the permissions table and the base roles.
+- `database/migrations/`: the tables.
+- `lang/{ar,en}/push.php`: the text of mobile notifications.
+- `i18n/dictionary.js`: all interface text in Arabic and English.
+- `lib/`: `sound.js` (alert sounds), `pwa.js` (install and notifications), `can.js` (permissions).
+- `routes/web.php`: all routes. `routes/console.php`: scheduled jobs (daily report + meeting reminders).
+- `tests/Feature/`: the tests.
+
 ---
 
-## 4) التشغيل على جهازك (Local)
+## 3) Running locally
 
-أول مرة بس:
+First time only:
 
 ```bash
 composer install
@@ -88,7 +83,7 @@ npm install
 php artisan migrate:fresh --seed
 ```
 
-بعد كده كل مرة، افتح 4 نوافذ Terminal (كل أمر في نافذة، وسيبهم مفتوحين):
+After that, every time, open 4 Terminal windows (one command per window, and leave them open):
 
 ```bash
 php artisan serve --port=8100
@@ -106,28 +101,28 @@ npm run dev
 php artisan schedule:work
 ```
 
-افتح http://localhost:8100. لو مش هتشغّل `npm run dev`، شغّل `npm run build` مرة واحدة بدالها.
+Open http://localhost:8100. If you won't run `npm run dev`, run `npm run build` once instead.
 
-**ويندوز / XAMPP بس:** علشان إشعارات الموبايل تشتغل، PHP محتاج يعرف مكان إعدادات OpenSSL. اعملها مرة واحدة:
+**Windows / XAMPP only:** for mobile notifications to work, PHP needs to know where the OpenSSL config is. Do this once:
 
 ```bash
 setx OPENSSL_CONF "C:\xampp\php\extras\ssl\openssl.cnf"
 ```
 
-وبعدين اقفل الـ Terminal وافتح واحد جديد وشغّل `php artisan serve` و `php artisan schedule:work` تاني.
-من غيرها الإشعارات جوه الأبلكيشن شغالة عادي، بس إشعارات الموبايل بتتساب (وبيتكتب سطر في `storage/logs`). سيرفرات Linux / cPanel مش محتاجة الخطوة دي.
+Then close the Terminal, open a new one, and run `php artisan serve` and `php artisan schedule:work` again.
+Without it, in-app notifications work normally, but mobile notifications are skipped (and a line is written to `storage/logs`). Linux / cPanel servers don't need this step.
 
 ---
 
-## 5) الرفع على السيرفر (cPanel) خطوة بخطوة
+## 4) Deploying to the server (cPanel) step by step
 
-1. على جهازك: `npm run build` (بيعمل فولدر `public/build`).
-2. اعمل ملف مضغوط للمشروع **من غير**: `node_modules`، `.env`، `README.md`، `tests`، `storage/logs/*`، `.playwright-mcp`.
-3. في cPanel → **MySQL Databases**: اعمل قاعدة بيانات ويوزر، واديله كل الصلاحيات (ALL PRIVILEGES). اكتبهم في جدول بيانات الدخول فوق.
-4. ارفع الملف المضغوط وفكّه **برة** `public_html` (مثلاً في `~/onair`).
-5. خلّي الدومين يشاور على `~/onair/public` (من **Domains** → Document Root)، أو انقل محتوى `public` لـ `public_html` وعدّل المسارات في `index.php`.
-6. انسخ `.env.example` لـ `.env` وعدّل: `APP_URL` (https)، `APP_ENV=production`، `APP_DEBUG=false`، بيانات `DB_*`، و `VAPID_SUBJECT` (إيميل حقيقي).
-7. من **Terminal** في cPanel (أو SSH):
+1. On your machine: `npm run build` (creates the `public/build` folder).
+2. Make a zip of the project **without**: `node_modules`, `.env`, `README.md`, `tests`, `storage/logs/*`, `.playwright-mcp`.
+3. In cPanel → **MySQL Databases**: create a database and a user, and give the user all privileges (ALL PRIVILEGES). Keep them somewhere safe (not in this file).
+4. Upload the zip and extract it **outside** `public_html` (for example in `~/onair`).
+5. Point the domain to `~/onair/public` (from **Domains** → Document Root), or move the contents of `public` to `public_html` and fix the paths in `index.php`.
+6. Copy `.env.example` to `.env` and edit: `APP_URL` (https), `APP_ENV=production`, `APP_DEBUG=false`, the `DB_*` values, and `VAPID_SUBJECT` (a real email).
+7. From the cPanel **Terminal** (or SSH):
 
 ```bash
 composer install --no-dev --optimize-autoloader
@@ -153,180 +148,180 @@ php artisan storage:link
 php artisan config:cache
 ```
 
-8. **Cron Job** (cPanel → Cron Jobs، كل دقيقة) علشان التذكير والتقرير اليومي:
+8. **Cron Job** (cPanel → Cron Jobs, every minute) for the reminders and the daily report:
    `* * * * * cd ~/onair && php artisan schedule:run >> /dev/null 2>&1`
-9. **Reverb (الـ Real-time):** محتاج عملية شغالة على طول. لو الاستضافة مشتركة ومش بتسمح، اسأل الاستضافة عن "Supervisor" أو استخدم VPS. من غيره الصفحات بتشتغل، بس التحديث اللحظي (الحالة، التنبيهات الفورية) مش هيشتغل، وإشعارات الموبايل هتفضل شغالة.
-10. **مهم:** الموقع لازم يكون **HTTPS** (فعّل SSL من cPanel → SSL/TLS أو AutoSSL). من غيره مفيش تثبيت على الموبايل ولا إشعارات.
-11. غيّر باسوردات الحسابات التجريبية فورًا من صفحة **حسابات الفريق**.
+9. **Reverb (real-time):** needs a process that's always running. If the hosting is shared and doesn't allow it, ask the host about "Supervisor" or use a VPS. Without it the pages work, but live updates (status, instant alerts) won't, and mobile notifications will keep working.
+10. **Important:** the site must be **HTTPS** (enable SSL from cPanel → SSL/TLS or AutoSSL). Without it there's no installing on phones and no notifications.
+11. Change the test accounts' passwords right away from the **Team accounts** page.
 
 ---
 
-## 6) استخدام كل شاشة
+## 5) Using each screen
 
-| الشاشة | فيها إيه |
+| Screen | What's in it |
 |---|---|
-| **الرئيسية** (`/`) | 3 كروت: **المهام اللي عليّا** (بالـ Deadline ودرجة الأهمية، تعلّم عليها إنها خلصت)، **المكالمات اللي عليّا** (اللي محتاجة رد)، **الاجتماعات** الجاية. كل كارت فيه زرار إضافة. |
-| **اليوم** (`/today`) | ملخص اليوم: أرقام النهارده، جدول اجتماعات النهارده، حالة الفريق، المهام اللي خلصت النهارده، آخر الإعلانات. |
-| **الاجتماعات** (`/meetings`) | كروت مترتبة بالأيام (النهارده، بكرة، ...). "الجاية" و"اللي فاتت". **وقت البداية بس** (محدش عارف الاجتماع هيخلص امتى). التذكير قبلها بـ 5/10/15/30 دقيقة أو ساعة. |
-| **المكالمات** (`/calls`) | تسجيل مكالمة: أول ما تكتب الرقم أو الاسم بيقترح من **دليل الأرقام** ويملا البيانات. بحث وفلترة، وتعليم "تم الرد". |
-| **دليل الأرقام** (`/contacts`) | كل رقم بيتصل بيتحفظ لوحده. تقدر تضيف/تعدّل/تمسح، تدوّر بالاسم أو الرقم أو الشركة، تشوف سجل مكالمات الرقم، و**تستورد من Excel**. |
-| **مجلس الإدارة** (`/board`) | بديل شيت «مجلس ادارة 2026»: جدول بالقرارات والمذكرات والإعارات (م، النوع، الموضوع، تاريخ التسليم للأمانة، تاريخ الورود، رقم القرار/المذكرة، ملاحظات). بحث، فلتر بالنوع وبتاريخ الورود، إضافة/تعديل/حذف بفورم، و**Export Excel**. ظاهر بس للسوبر أدمن واللي متدّي له صلاحية «مجلس الإدارة». على الموبايل كل صف بيبقى كارت. |
-| **الإعلانات** | لشخص واحد أو لكل المكتب، بدرجة أهمية. |
-| **التقرير اليومي** (`/reports`) | تاب لوحده: اجتماعات ومكالمات النهارده، **المهام اللي خلصت النهارده** (أول ما مهمة تتعلّم إنها خلصت بتظهر هنا، ومكتوب لو خلصت متأخر)، المهام المفتوحة، والمطلوب بكرة. تحميل PDF. |
-| **Help** (الزرار الأحمر) | تختار زميل ييجي يخرّجك من الاجتماع → يوصله تنبيه بشاشة كاملة وصوت إنذار ومكانك. لما يدوس "أنا في الطريق" بيوصلك إشعار. |
-| **حسابات الفريق** | إضافة/تعديل/إيقاف الحسابات، تغيير الدور، و**صلاحيات خاصة لكل شخص** (شوف تحت). |
-| **الأدوار والصلاحيات** | تعديل صلاحيات كل دور أو عمل دور جديد. |
-| **الإعدادات** | البيانات الشخصية، اللغة، الشخص الافتراضي لزرار Help، تغيير الباسورد، تثبيت الأبلكيشن، تشغيل الإشعارات، وتجربة صوت التنبيه. |
+| **Home** (`/`) | 3 cards: **My tasks** (with the deadline and priority; mark them done), **My calls** (the ones that need a reply), and upcoming **Meetings**. Each card has an add button. |
+| **Today** (`/today`) | A summary of the day: today's numbers, today's meeting schedule, the team's status, the tasks finished today, and the latest announcements. |
+| **Meetings** (`/meetings`) | Cards grouped by day (today, tomorrow, ...). "Upcoming" and "Past". **Start time only** (nobody knows when a meeting will end). Reminder 5/10/15/30 minutes or an hour before. |
+| **Calls** (`/calls`) | Log a call: as soon as you type the number or the name, it suggests from the **phone directory** and fills in the details. Search and filter, and mark as "replied". |
+| **Phone directory** (`/contacts`) | Every number that calls is saved automatically. You can add/edit/delete, search by name, number or company, see the number's call history, and **import from Excel**. |
+| **Board** (`/board`) | Replaces the «مجلس ادارة 2026» sheet: a table of decisions, memos and secondments (No., type, subject, date handed to the secretariat, date received, decision/memo number, notes). Search, filter by type and by date received, add/edit/delete with a form, and **Export Excel**. Visible only to the Super admin and those given the «Board» permission. On phones each row becomes a card. |
+| **Announcements** | To one person or to the whole office, with a priority. |
+| **Daily report** (`/reports`) | Its own tab: today's meetings and calls, **the tasks finished today** (as soon as a task is marked done it appears here, noting if it was finished late), open tasks, and what's due tomorrow. PDF download. |
+| **Help** (the red button) | You pick a colleague to come and get you out of a meeting → they get a full-screen alert with an alarm sound and your location. When they press "I'm on my way" you get a notification. |
+| **Team accounts** | Add/edit/deactivate accounts, change the role, and **custom permissions per person** (see below). |
+| **Roles & permissions** | Edit each role's permissions or create a new role. |
+| **Settings** | Personal details, language, the default person for the Help button, change password, install the app, turn on notifications, and test the alert sound. |
 
-### الحالة الأوتوماتيك وقت الاجتماع
-- أول ما اجتماع يبدأ، صاحبه والحضور اللي حالتهم **متاح** بتتحول لـ **مشغول** لوحدها، والملاحظة «في اجتماع: اسم الاجتماع»، والكل بيشوفها فورًا.
-- اللي على **عدم الإزعاج** أو اختار **مشغول** بنفسه مش بيتلمس.
-- لما الاجتماع يخلص، أي حد في الاجتماع (أو اللي حجزه) يدوس **«الاجتماع خلص»**: من كارت الاجتماع (الرئيسية، اليوم، الاجتماعات) أو من نافذة الحالة فوق. الاجتماع بيتسجل إنه خلص بالساعة، والكل يرجع **متاح**.
-- لو محدش داس، الحالة الأوتوماتيك بترجع متاح الساعة 12 بالليل علشان محدش يفضل مشغول لليوم اللي بعده.
-- لو غيّرت حالتك بنفسك في أي وقت، اختيارك هو اللي بيكسب.
-- لو الاجتماع اتنقل لميعاد تاني، بيرجع "مفتوح" وبيعمل مشغول تاني في الميعاد الجديد.
-- محتاج `php artisan schedule:work` (أو الـ Cron) شغال، المهمة `office:meeting-status` بتشتغل كل دقيقة.
+### Automatic status during a meeting
+- As soon as a meeting starts, its owner and the attendees whose status is **Available** switch to **Busy** by themselves, with the note «In a meeting: meeting name», and everyone sees it instantly.
+- Anyone on **Do not disturb**, or who chose **Busy** themselves, isn't touched.
+- When the meeting ends, anyone in the meeting (or whoever booked it) presses **«Meeting ended»**: from the meeting card (Home, Today, Meetings) or from the status window at the top. The meeting is recorded as ended with the time, and everyone goes back to **Available**.
+- If nobody presses it, the automatic status goes back to Available at midnight so nobody stays Busy into the next day.
+- If you change your status yourself at any time, your choice wins.
+- If the meeting is moved to another time, it goes back to "open" and sets Busy again at the new time.
+- Needs `php artisan schedule:work` (or the Cron) running; the `office:meeting-status` job runs every minute.
 
-### المهام
-- كل مهمة فيها: **المهمة** + **الهدف (Purpose)** + **Deadline (تاريخ وساعة)** + **درجة الأهمية** (منخفضة / عادية / عالية / عاجلة).
-- المدير أو السكرتارية يقدروا يسندوا مهمة لأي حد، فيوصله إشعار.
-- أول ما المهمة تتعلّم إنها **خلصت**: بتتسجل ساعة الانتهاء، تتحط في **التقرير اليومي** بتاع اليوم ده، واللي أسندها يوصله إشعار (ومكتوب لو خلصت بعد الـ Deadline). لو اتفتحت تاني بتطلع من التقرير.
+### Tasks
+- Every task has: **the task** + **the Purpose** + **Deadline (date and time)** + **priority** (low / normal / high / urgent).
+- The manager or the secretary can assign a task to anyone, who then gets a notification.
+- As soon as a task is marked **done**: the finish time is recorded, it goes into that day's **daily report**, and whoever assigned it gets a notification (noting if it was finished after the deadline). If it's reopened, it leaves the report.
 
-### استيراد الأرقام من Excel
-1. دليل الأرقام → **استيراد من Excel** → **تحميل شيت جاهز** (أو استخدم شيتك).
-2. الأعمدة: `Name`, `Phone`, `Company`, `Notes`. أول صف ممكن يكون أسماء الأعمدة بالعربي (الاسم، الرقم، الشركة، ملاحظات) أو الإنجليزي، أو مفيش أسماء خالص (ساعتها الترتيب ده).
-3. الأرقام الموجودة قبل كده **بتتحدّث ومش بتتكرر** (حتى لو مكتوبة بشكل مختلف زي `010 1234-5678` و `01012345678`).
-4. Excel ساعات بيشيل الصفر اللي في الأول لو الرقم متكتب كـ Number، والأبلكيشن بيرجّعه للأرقام المصري (10 أرقام بتبدأ بـ 1).
-5. بعد الاستيراد بيظهر: كام اتضاف، كام اتحدّث، وأرقام الصفوف اللي اتسابت (من غير اسم أو رقم غلط). الحد: 5000 صف، 5 ميجا.
+### Importing numbers from Excel
+1. Phone directory → **Import from Excel** → **Download a ready-made sheet** (or use your own sheet).
+2. Columns: `Name`, `Phone`, `Company`, `Notes`. The first row can be the column names in Arabic (الاسم، الرقم، الشركة، ملاحظات) or English, or no names at all (then this order).
+3. Numbers that already exist **are updated, not duplicated** (even if written differently, like `010 1234-5678` and `01012345678`).
+4. Excel sometimes drops the leading zero if the number is stored as a Number, and the app puts it back for Egyptian numbers (10 digits starting with 1).
+5. After the import it shows: how many were added, how many were updated, and the row numbers that were skipped (no name or a wrong number). Limit: 5000 rows, 5 MB.
 
-### مجلس الإدارة (بدل شيت الإكسيل)
-1. **مين يشوفه:** السوبر أدمن بس، لحد ما تديه لحد. من **حسابات الفريق** → تعديل الشخص → «صلاحيات خاصة بالشخص ده» → **مجلس الإدارة** → اختار «الكل» في: عرض، إضافة، تعديل، حذف (واستيراد لو عايز). كرر ده للشخصين.
-2. **إضافة موضوع:** زرار **إضافة موضوع** → النوع (قرار / مذكرة / إعارة، وأي نوع السوبر أدمن ضافه) → النوع الفرعي اختياري (قيادات، علاج، ندب...، وبيقترح اللي اتكتب قبل كده) → الموضوع (إجباري) → التاريخين → الرقم → ملاحظات. الرقم المسلسل (م) بيتحط لوحده بعد آخر رقم.
-3. **البحث:** في الموضوع أو الرقم أو النوع الفرعي أو الملاحظات أو الرقم المسلسل، والنتايج بتضيق مع كل حرف بتكتبه. لو كتبت **أكتر من كلمة** بيجيب المواضيع اللي فيها **كل الكلمات** حتى لو مش ورا بعض أو في خانات مختلفة («الطيار ندب» = «ندب الطيار»). الأقرب الأول (اللي بيبدأ بالكلمة قبل اللي الكلمة جوه كلمة تانية)، والكلمات بتتعلّم بلون في النتايج. **مش بيفرق في الإملا:** أ/إ/آ = ا، ة = ه، ى/ئ = ي، ؤ = و، التشكيل والـ «ـ» بيتشالوا، والأرقام العربي ١٢٣ = 123، و«السلطة» بتلاقي «للسلطة» و«بالسلطة». فوقيه زراير النوع (بعدد كل نوع) ومن/إلى لتاريخ الورود.
-4. **Export Excel:** بينزّل ملف `.xlsx` عربي (من اليمين للشمال) بنفس أعمدة الشيت القديم + عمود النوع الفرعي، و**بنفس البحث والفلاتر اللي على الشاشة** (من غير فلاتر = السجل كله). الصف الأول متثبت وعليه Filter.
-5. **استيراد Excel:** لو عندك شيت تاني بنفس الأعمدة. الصفوف بتتضاف بعد الموجود (مش بتمسحه). الحد 10 ميجا / 10000 صف.
-6. **الداتا القديمة:** اتستوردت 1566 صف من الشيت. الأنواع اللي كانت مكتوبة بطرق كتير اتقسمت كده: اللي بيبدأ بـ «قرار» = قرار، «اعارة» = إعارة، «مذكرة/مذكره ...» = مذكرة والباقي نوع فرعي (مثلًا «مذكرة قيادات» = مذكرة · قيادات). أي حاجة تانية (رقابة، وكيل دائم، عاملين بالخارج...) اتحطت **مذكرة** والكلمة نفسها نوع فرعي. لو فيه نوع المفروض يبقى قرار، عدّله من زرار التعديل.
-7. **إضافة أنواع جديدة (السوبر أدمن بس):** **الإعدادات** → كارت **«أنواع مجلس الإدارة»** → **إضافة نوع** → الاسم بالعربي (إجباري)، الاسم بالإنجليزي (اختياري، بيظهر لما اللغة English)، واللون. النوع الجديد بيظهر على طول في الفورم وفي زراير الفلتر وفي الـ Export. تقدر تعدّل اسم أو لون أي نوع. **الحذف:** لو النوع عليه مواضيع، لازم تختار نوع تاني تتنقل له المواضيع (مفيش حاجة بتتمسح)، ولازم يفضل نوع واحد على الأقل. الاستيراد كمان بيتعرف على الأنواع الجديدة (مثلًا لو ضفت «رقابة»، أي صف مكتوب فيه «رقابة» بيروح له). **نقل المواضيع القديمة:** وإنت بتكتب اسم النوع، لو فيه مواضيع قديمة نوعها الفرعي بنفس الاسم (مثلًا 101 «مذكرة · رقابة») بيظهر لك صندوق «انقل الـ N موضوع القديم للنوع ده» متعلّم عليه. سيبه متعلّم وهي بتتنقل للنوع الجديد ويتشال منها النوع الفرعي، أو شيل العلامة علشان تفضل زي ما هي. بيشتغل كمان مع اسم مركّب زي «مذكرة قيادات» (= مذكرة + قيادات)، ومع التعديل.
-8. من سطر الأوامر (لو حبيت تعيد الاستيراد): `php artisan office:board-import "path\to\file.xlsx"` (ولو عايز تمسح القديم الأول زوّد `--fresh`). **خد Backup قبلها.**
+### Board (replacing the Excel sheet)
+1. **Who sees it:** only the Super admin, until you give it to someone. From **Team accounts** → edit the person → «Custom permissions for this person» → **Board** → choose «All» for: view, add, edit, delete (and import if you want). Repeat for both people.
+2. **Adding an item:** the **Add item** button → type (decision / memo / secondment, and any type the Super admin added) → optional subtype (leadership, medical, assignment..., and it suggests what was typed before) → subject (required) → the two dates → the number → notes. The serial number (No.) is set automatically after the last number.
+3. **Search:** in the subject, number, subtype, notes or serial number, and the results narrow with every letter you type. If you type **more than one word** it returns items containing **all the words** even if they're not next to each other or are in different fields («الطيار ندب» = «ندب الطيار»). The closest come first (those that start with the word before those where the word is inside another word), and the words are highlighted in the results. **Spelling-tolerant:** أ/إ/آ = ا, ة = ه, ى/ئ = ي, ؤ = و, diacritics and «ـ» are removed, Arabic digits ١٢٣ = 123, and «السلطة» finds «للسلطة» and «بالسلطة». Above it are the type buttons (with the count of each type) and from/to for the date received.
+4. **Export Excel:** downloads an Arabic (right-to-left) `.xlsx` file with the same columns as the old sheet + a subtype column, and **with the same search and filters that are on screen** (no filters = the whole register). The first row is frozen and has a Filter.
+5. **Import Excel:** if you have another sheet with the same columns. Rows are added after the existing ones (they don't delete them). Limit 10 MB / 10000 rows.
+6. **The old data:** 1566 rows were imported from the sheet. The types that were written in many ways were split like this: anything starting with «قرار» = decision, «اعارة» = secondment, «مذكرة/مذكره ...» = memo and the rest becomes a subtype (for example «مذكرة قيادات» = memo · leadership). Anything else (oversight, permanent undersecretary, staff abroad...) was set to **memo** with the word itself as the subtype. If a type should be a decision, fix it from the edit button.
+7. **Adding new types (Super admin only):** **Settings** → the **«Board types»** card → **Add type** → the Arabic name (required), the English name (optional, shown when the language is English), and the color. The new type appears right away in the form, the filter buttons and the Export. You can edit any type's name or color. **Deleting:** if the type has items, you must pick another type to move the items to (nothing is deleted), and at least one type must remain. The import also recognizes the new types (for example if you add «رقابة», any row with «رقابة» goes to it). **Moving old items:** while you type the type's name, if there are old items whose subtype has the same name (for example 101 «مذكرة · رقابة»), a checked box appears saying «Move the N old items to this type». Leave it checked and they move to the new type and lose the subtype, or uncheck it to leave them as they are. It also works with a compound name like «مذكرة قيادات» (= memo + leadership), and when editing.
+8. From the command line (if you want to re-import): `php artisan office:board-import "path\to\file.xlsx"` (and to delete the old data first add `--fresh`). **Take a backup first.**
 
 ---
 
-## 7) الأدوار والصلاحيات
+## 6) Roles and permissions
 
-| الدور | باختصار |
+| Role | In short |
 |---|---|
-| **Super admin** | كل الصلاحيات دايمًا، ومينفعش تتقلل أو يتمسح. أول حساب (من الـ Seed) هو Super admin. |
-| **Manager** | يشوف اجتماعات ومهام وتقارير كل الناس، يسند مهام لأي حد، يحجز اجتماعات ويسجل مكالمات لأي حد. مش بيدير الحسابات ولا الأدوار. |
-| **Secretary** | الاجتماعات والمكالمات ودليل الأرقام (منها الاستيراد والحذف) والمهام لكل الناس، والتقارير، والإعلان لكل المكتب. |
-| **Employee** | حاجاته هو بس (اجتماعاته، مكالماته، مهامه، تقريره)، ويشوف ويضيف في دليل الأرقام. |
+| **Super admin** | Always has every permission, and can't be reduced or deleted. The first account (from the seed) is the Super admin. |
+| **Manager** | Sees everyone's meetings, tasks and reports, assigns tasks to anyone, books meetings and logs calls for anyone. Doesn't manage accounts or roles. |
+| **Secretary** | Meetings, calls and the phone directory (including import and delete), and tasks for everyone, plus reports and office-wide announcements. |
+| **Employee** | Only their own things (their meetings, calls, tasks, report), and can view and add to the phone directory. |
 
-- كل صلاحية مستواها: **لا** / **الخاص به** (حاجاته هو بس) / **الكل** (حاجات كل الناس والتصرف بالنيابة عنهم).
-- **صلاحيات خاصة لكل شخص:** من حسابات الفريق → تعديل → «صلاحيات خاصة بالشخص ده». الأساس هو الدور، وتقدر تزوّد أو تشيل صلاحية للشخص ده بس. اختيار «الدور» يسيبها زي الدور. بيتحفظ بس اللي مختلف عن الدور، فلو عدّلت الدور بعدين التعديل بيوصل للشخص في باقي الصلاحيات.
-- اللي يقدر يدي صلاحيات خاصة هو اللي معاه "إدارة الأدوار" بس. محدش يقدر يغيّر دوره أو صلاحياته أو يوقف حسابه بنفسه، ولازم يفضل **سوبر أدمن واحد نشط** على الأقل.
-- **مجلس الإدارة** مش متدّي لأي دور بشكل افتراضي (غير السوبر أدمن): بيتدّي لأشخاص معينين من الصلاحيات الخاصة.
-- الصلاحيات بتتراجع على السيرفر كمان (مش بس إخفاء زراير)، فمحدش يقدر يدخل صفحة أو يبعت طلب مش مسموح له بيه.
-
----
-
-## 8) التثبيت على الموبايل (PWA) والإشعارات
-
-- **لازم HTTPS.** عنوان الواي فاي العادي (`http://192.168.x.x`) مش هينفع للتثبيت ولا الإشعارات. `localhost` بس اللي مسموح من غير HTTPS.
-- **أندرويد / Chrome / Edge:** القائمة → **تثبيت أون إير**، أو الإعدادات → **أون إير على الجهاز ده**.
-- **آيفون (iOS 16.4+):** Safari → مشاركة → **إضافة إلى الشاشة الرئيسية**، افتح من الأيقونة، وبعدين الإعدادات → الإشعارات → **تشغيل**.
-- لما الأبلكيشن مفتوح قدامك بيشتغل الصوت والتنبيه بتاعه، ولما يكون مقفول الموبايل بيشغّل صوت الإشعارات بتاعه.
-- **الآيفون:** لازم كل Push يطلّع إشعار (حتى لو الأبلكيشن مفتوح)، وإلا iOS بيلغي الاشتراك. علشان كده لو الأبلكيشن مفتوح الإشعار بيظهر صامت ويختفي بعد ثانية ونص. والاشتراك بيتجدد لوحده كل ما الأبلكيشن يتفتح.
+- Each permission has a level: **No** / **Own** (only their own things) / **All** (everyone's things and acting on their behalf).
+- **Custom permissions per person:** from Team accounts → edit → «Custom permissions for this person». The base is the role, and you can add or remove a permission for this person only. Choosing «Role» leaves it as the role has it. Only what differs from the role is saved, so if you edit the role later, the change reaches the person for the other permissions.
+- Only someone with "Manage roles" can grant custom permissions. Nobody can change their own role or permissions or deactivate their own account, and at least **one active Super admin** must always remain.
+- **Board** isn't given to any role by default (other than the Super admin): it's given to specific people through custom permissions.
+- Permissions are checked on the server too (not just hidden buttons), so nobody can open a page or send a request they're not allowed to.
 
 ---
 
-## 9) مفاتيح الإعدادات (`.env`)
+## 7) Installing on the phone (PWA) and notifications
 
-| المفتاح | معناه |
+- **HTTPS is required.** The plain Wi-Fi address (`http://192.168.x.x`) won't work for installing or notifications. Only `localhost` is allowed without HTTPS.
+- **Android / Chrome / Edge:** menu → **Install On Air**, or Settings → **On Air on this device**.
+- **iPhone (iOS 16.4+):** Safari → Share → **Add to Home Screen**, open it from the icon, then Settings → Notifications → **Turn on**.
+- While the app is open in front of you, its own sound and alert play; when it's closed, the phone plays its notification sound.
+- **iPhone:** every push must show a notification (even if the app is open), otherwise iOS cancels the subscription. That's why, if the app is open, the notification appears silent and disappears after a second and a half. The subscription renews by itself every time the app is opened.
+
+---
+
+## 8) Config keys (`.env`)
+
+| Key | Meaning |
 |---|---|
 | `APP_NAME` | `"On Air"` |
-| `APP_URL` | رابط الموقع (https على السيرفر) |
+| `APP_URL` | The site's URL (https on the server) |
 | `APP_TIMEZONE` | `Africa/Cairo` |
-| `DB_*` | بيانات قاعدة البيانات |
-| `REVERB_APP_ID` / `KEY` / `SECRET` / `HOST` / `PORT` | إعدادات الـ Real-time (البورت المحلي 8081) |
-| `OFFICE_REPORT_TIME` | ساعة إشعار التقرير اليومي (الأحد للخميس)، الافتراضي `17:00` |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | مفاتيح إشعارات الموبايل (`php artisan webpush:vapid` مرة واحدة). لو اتعملت مفاتيح جديدة كل الأجهزة لازم تشغّل الإشعارات تاني. |
-| `VAPID_SUBJECT` | إيميل **حقيقي** `mailto:...` أو رابط https. آبل بترفض الدومينات الوهمية (زي `.test` أو `localhost`) بـ 403 BadJwtToken والآيفون مش بيوصله حاجة. |
-| `REVERB_PUBLIC_HOST` / `PORT` / `SCHEME` | للرابط المؤقت بس (Cloudflare Tunnel). امسحهم لما تقفل الرابط. |
-| `TRUSTED_PROXIES` | لو الموقع ورا Proxy (الافتراضي `127.0.0.1`) |
+| `DB_*` | Database settings |
+| `REVERB_APP_ID` / `KEY` / `SECRET` / `HOST` / `PORT` | Real-time settings (local port 8081) |
+| `OFFICE_REPORT_TIME` | The time of the daily report notification (Sunday to Thursday), default `17:00` |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Mobile notification keys (`php artisan webpush:vapid` once). If new keys are generated, every device must turn notifications on again. |
+| `VAPID_SUBJECT` | A **real** email `mailto:...` or an https link. Apple rejects fake domains (like `.test` or `localhost`) with 403 BadJwtToken and the iPhone receives nothing. |
+| `REVERB_PUBLIC_HOST` / `PORT` / `SCHEME` | Only for the temporary link (Cloudflare Tunnel). Delete them when you close the link. |
+| `TRUSTED_PROXIES` | If the site is behind a proxy (default `127.0.0.1`) |
 
 ---
 
-## 10) جداول قاعدة البيانات والنسخ الاحتياطي
+## 9) Database tables and backup
 
-| الجدول | فيه إيه |
+| Table | What's in it |
 |---|---|
-| `users` | الحسابات + `role_id` + `permissions` (الصلاحيات الخاصة بالشخص) |
-| `roles` | الأدوار وصلاحيات كل دور |
-| `tasks` | المهام: `title`, `purpose`, `due_at`, `priority`, `done`, `completed_at` |
-| `meetings` + `meeting_user` | الاجتماعات (`starts_at`، والنهاية اختيارية) والحضور، والتذكير |
-| `calls` | المكالمات، ومربوطة بـ `contact_id` |
-| `contacts` | دليل الأرقام (`phone_key` = الأرقام بس، علشان مفيش تكرار) |
-| `board_categories` | أنواع مجلس الإدارة: `key`، `name`، `name_en`، `color`، `sort` (الثلاثة الأساسيين `decision` / `memo` / `loan`) |
-| `board_items` | سجل مجلس الإدارة: `serial` (م)، `type` (= `key` النوع)، `subtype`، `subject`، `delivered_at`، `received_at`، `number`، `notes` |
-| `announcements`, `help_requests` | الإعلانات وطلبات Help |
-| `notifications` | الإشعارات جوه الأبلكيشن |
-| `push_subscriptions` | الأجهزة اللي مشغلة إشعارات الموبايل |
+| `users` | Accounts + `role_id` + `permissions` (the person's custom permissions) |
+| `roles` | Roles and each role's permissions |
+| `tasks` | Tasks: `title`, `purpose`, `due_at`, `priority`, `done`, `completed_at` |
+| `meetings` + `meeting_user` | Meetings (`starts_at`, the end is optional), attendees, and reminders |
+| `calls` | Calls, linked to `contact_id` |
+| `contacts` | Phone directory (`phone_key` = digits only, so there are no duplicates) |
+| `board_categories` | Board types: `key`, `name`, `name_en`, `color`, `sort` (the three base ones `decision` / `memo` / `loan`) |
+| `board_items` | The board register: `serial` (No.), `type` (= the type's `key`), `subtype`, `subject`, `delivered_at`, `received_at`, `number`, `notes` |
+| `announcements`, `help_requests` | Announcements and Help requests |
+| `notifications` | In-app notifications |
+| `push_subscriptions` | Devices that have mobile notifications on |
 
-**نسخة احتياطية (محلي):**
+**Backup (local):**
 
 ```bash
 C:\xampp\mysql\bin\mysqldump.exe -uroot officedesk > backup.sql
 ```
 
-**على cPanel:** Backup → Download a MySQL Database Backup، أو phpMyAdmin → Export.
-قبل تحديث On Air اتعملت نسخة في `storage/app/backups/` (الفولدر ده مش بيترفع على Git).
+**On cPanel:** Backup → Download a MySQL Database Backup, or phpMyAdmin → Export.
+Before updating On Air, a copy was made in `storage/app/backups/` (this folder isn't pushed to Git).
 
 ---
 
-## 11) ملاحظات الأمان
+## 10) Security notes
 
-- `.env` عمره ما يترفع على Git ولا في باكدج (فيه `APP_KEY` ومفاتيح Reverb ومفتاح VAPID الخاص).
-- الصلاحيات بتتراجع في كل Controller على السيرفر. الصلاحيات الخاصة بالشخص مش بيقدر يديها غير اللي بيدير الأدوار.
-- تسجيل الدخول عليه حد للمحاولات (6 في الدقيقة)، وكمان Help والاستيراد والبحث في الأرقام.
-- ملف الاستيراد: بس `.xlsx` أو `.csv`، أقصى 5 ميجا و5000 صف، وأي خطأ بيتسجل في اللوج من غير ما يوقف الموقع.
-- الـ Service Worker بيحفظ الملفات الثابتة بس، عمره ما بيحفظ صفحات أو بيانات.
-- الرابط المؤقت (Cloudflare Tunnel) بيفتح الموقع لأي حد معاه اللينك، فمتبعتهوش لحد برة المكتب واقفله بعد التجربة.
+- `.env` is never pushed to Git or put in a package (it holds `APP_KEY`, the Reverb keys and the private VAPID key).
+- Permissions are checked in every Controller on the server. Custom per-person permissions can only be granted by whoever manages roles.
+- Sign-in has an attempt limit (6 per minute), and so do Help, the import, and the number search.
+- The import file: only `.xlsx` or `.csv`, max 5 MB and 5000 rows, and any error is logged without stopping the site.
+- The Service Worker only caches static files; it never caches pages or data.
+- The temporary link (Cloudflare Tunnel) opens the site to anyone who has the link, so don't send it to anyone outside the office, and close it after testing.
 
 ---
 
-## 12) لو حصلت مشكلة
+## 11) Troubleshooting
 
-| المشكلة | الحل |
+| Problem | Fix |
 |---|---|
-| الصفحة بتقول Database error | اتأكد إن MySQL شغال في XAMPP (أخضر). |
-| الحالة والتنبيهات مش بتتحدث لحظيًا | اتأكد إن `php artisan reverb:start --port=8081` شغال، وإن `REVERB_PORT` في `.env` نفس البورت. |
-| التذكير أو التقرير اليومي مش بيوصل | لازم `php artisan schedule:work` (محلي) أو الـ Cron (السيرفر) يكون شغال. |
-| إشعارات الموبايل مش بتوصل خالص | الموقع لازم HTTPS، وعلى ويندوز `OPENSSL_CONF` (فوق)، و`VAPID_SUBJECT` إيميل حقيقي. شوف `storage/logs/laravel.log`. |
-| الآيفون مفيش إشعارات | لازم الأبلكيشن متثبت من Safari على الشاشة الرئيسية وiOS 16.4+، وافتحه مرة بعد التحديث. الإعدادات → الإشعارات → أون إير → الأصوات شغالة، والـ Focus مقفول. |
-| مفيش صوت والأبلكيشن مفتوح | دوس على الشاشة مرة بعد ما تفتحه (الموبايلات بتمنع الصوت قبل أول لمسة)، وعلّي الصوت، وشوف زرار الصامت في الآيفون. |
-| الاستيراد بيقول "معرفناش نقرا الملف" | احفظ الشيت `.xlsx` أو `.csv` (مش `.xls` القديم). |
-| أرقام اتساب في الاستيراد | الصف لازم يكون فيه اسم ورقم صحيح (5 لـ 30 رقم/رمز). أرقام الصفوف مكتوبة في رسالة النتيجة. |
-| تغييرات `.env` مش بتسمّع على Apache | `php artisan config:clear` ثم `php artisan config:cache`. |
-| الاختبارات بتشتغل على الداتا الحقيقية؟ | لأ، بتشتغل على `officedesk_test` (`phpunit.xml`). شغّل `php artisan config:clear` قبلها. |
+| The page says Database error | Make sure MySQL is running in XAMPP (green). |
+| Status and alerts don't update live | Make sure `php artisan reverb:start --port=8081` is running, and that `REVERB_PORT` in `.env` is the same port. |
+| Reminders or the daily report don't arrive | `php artisan schedule:work` (local) or the Cron (server) must be running. |
+| Mobile notifications never arrive | The site must be HTTPS, on Windows `OPENSSL_CONF` (above), and `VAPID_SUBJECT` a real email. Check `storage/logs/laravel.log`. |
+| No notifications on iPhone | The app must be installed from Safari to the home screen on iOS 16.4+, and opened once after the update. Settings → Notifications → On Air → sounds on, and Focus off. |
+| No sound while the app is open | Tap the screen once after opening it (phones block sound before the first touch), turn the volume up, and check the iPhone's silent switch. |
+| The import says "we couldn't read the file" | Save the sheet as `.xlsx` or `.csv` (not the old `.xls`). |
+| Numbers skipped in the import | The row must have a name and a valid number (5 to 30 digits/symbols). The row numbers are listed in the result message. |
+| `.env` changes don't take effect on Apache | `php artisan config:clear` then `php artisan config:cache`. |
+| Do the tests run on the real data? | No, they run on `officedesk_test` (`phpunit.xml`). Run `php artisan config:clear` before them. |
 
 ---
 
-## 13) الاختبارات
+## 12) Tests
 
 ```bash
 php artisan test
 ```
 
-54 اختبار (المهام والتقرير، دليل الأرقام والاستيراد، مجلس الإدارة (الصلاحيات والبحث والـ Export والاستيراد وإدارة الأنواع)، الاجتماعات، الصفحة الرئيسية، الأدوار والصلاحيات الخاصة، الإشعارات، الـ PWA...).
+54 tests (tasks and the report, the phone directory and import, the board (permissions, search, Export, import and type management), meetings, the home page, roles and custom permissions, notifications, the PWA...).
 
 ---
 
-## 14) لسه فاضل (To-do)
+## 13) Still to do (To-do)
 
-- [ ] الرفع على سيرفر حقيقي بـ HTTPS وتغيير باسوردات الحسابات التجريبية.
-- [ ] تشغيل Reverb على السيرفر (Supervisor أو VPS).
-- [ ] تجربة الإشعارات والصوت على موبايلات حقيقية (آيفون وأندرويد) بعد التحديث.
-- [ ] (اختياري) أبلكيشن Native بـ Capacitor علشان صوت إشعار خاص لما الأبلكيشن مقفول.
-- [ ] مراجعة أنواع مجلس الإدارة اللي اتحطت «مذكرة» من الشيت القديم (رقابة، وكيل دائم...) وتعديل اللي المفروض يبقى قرار أو نوع جديد.
-- [x] السوبر أدمن يضيف أنواع لمجلس الإدارة من الإعدادات.
-- [x] صفحة مجلس الإدارة بفورم + Export Excel بدل الشيت.
-- [x] كريدت المطوّر في فوتر كل الصفحات وصفحة الدخول.
+- [ ] Deploy to a real server with HTTPS and change the test accounts' passwords.
+- [ ] Run Reverb on the server (Supervisor or VPS).
+- [ ] Test notifications and sound on real phones (iPhone and Android) after the update.
+- [ ] (Optional) A native app with Capacitor for a custom notification sound when the app is closed.
+- [ ] Review the board types that were set to «memo» from the old sheet (oversight, permanent undersecretary...) and change those that should be a decision or a new type.
+- [x] The Super admin adds board types from Settings.
+- [x] The board page with a form + Export Excel instead of the sheet.
+- [x] Developer credit in the footer of every page and the sign-in page.
